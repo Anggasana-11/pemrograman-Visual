@@ -1,0 +1,95 @@
+Akses Data pada Aplikasi yang Dibagikan
+
+Aplikasi akhir memakai Data API untuk mengakses PostgreSQL. Pengguna masuk dengan akun aplikasi.
+
+WinForms -> Supabase Auth dan Data API -> PostgreSQL
+URL proyek dan publishable key boleh terlihat.
+Password PostgreSQL dan kunci admin disimpan di luar aplikasi.
+Satu Tabel dan Dua Pengguna
+
+Buat akun A dan B melalui Dashboard -> Authentication -> Users. Pastikan kedua akun terkonfirmasi.
+
+Di SQL Editor -> New query, jalankan siapkan-database.sql.
+Di Table Editor -> tugas_p13, buat satu baris untuk setiap akun. Isi pemilik_id dengan User UID dari Authentication -> Users.
+Aktifkan RLS dan Beri Hak Minimum
+
+RLS (Row Level Security) membatasi akses per baris. Jalankan bagian ini bersama pembuatan tabel dan kebijakan pada skrip latihan.
+
+sql
+alter table public.tugas_p13 enable row level security;
+revoke all on public.tugas_p13 from public, anon, authenticated;
+grant select on public.tugas_p13 to authenticated;
+grant update (judul) on public.tugas_p13 to authenticated;
+Perintah	Fungsi
+enable row level security	Mengaktifkan RLS pada tabel
+revoke all ... from public, anon, authenticated	Mencabut semua hak akses dari awal
+grant select ... to authenticated	Pengguna login boleh membaca
+grant update (judul) ... to authenticated	Pengguna login hanya boleh mengubah kolom judul
+Kebijakan SELECT
+
+Di daftar RLS policies untuk tabel tugas_p13, periksa kebijakan baca. auth.uid() mengembalikan ID pengguna yang sedang login.
+
+sql
+create policy "Baca tugas sendiri"
+on public.tugas_p13 for select to authenticated
+using ((select auth.uid()) = pemilik_id);
+Kebijakan UPDATE
+sql
+create policy "Ubah tugas sendiri"
+on public.tugas_p13 for update to authenticated
+using ((select auth.uid()) = pemilik_id)
+with check ((select auth.uid()) = pemilik_id);
+USING memeriksa baris sebelum diubah.
+WITH CHECK memeriksa hasil perubahan.
+Periksa Pengaturan RLS
+
+Buka Table Editor -> tugas_p13 -> RLS policies. Pastikan RLS aktif dan kedua kebijakan berlaku untuk peran authenticated.
+
+Perintah	Kebijakan
+SELECT	Baca tugas sendiri
+UPDATE	Ubah tugas sendiri
+
+Peran anon tidak diberi hak membaca atau mengubah tabel.
+
+Sambungkan WinForms ke Supabase
+
+Salin Project URL dan publishable key dari dialog Connect. Isi kedua nilai tersebut di SupabaseApi.vb.
+
+Lalu tekan F5 dan masuk dengan akun uji. Supabase Auth memberikan token sesi. WinForms mengirim token saat membaca tugas dan menyimpan judul baru.
+
+Uji Akses dengan Dua Akun
+
+Jalankan aplikasi dan ikuti uji Data API di panduan praktik. Periksa juga bahwa judul tugas B tetap sama.
+
+Skenario	Hasil yang diharapkan
+Tanpa login	Akses baca ditolak
+Akun A mengubah tugas A	Judul tersimpan
+Akun A mengubah tugas B	Data B tetap utuh
+Atur Nama, Ikon, dan Versi
+
+Buka DaftarTugas.vbproj untuk metadata. Gunakan properti Text pada form untuk judul jendela.
+
+Properti	Fungsi / Nilai
+AssemblyName	Nama berkas .exe
+ApplicationIcon	Berkas ikon .ico
+Version dan FileVersion	1.0.0 dan 1.0.0.0
+Buat Profil Publish di Visual Studio
+
+Klik kanan proyek -> Publish -> Folder. Buka pengaturan profil sebelum menerbitkan aplikasi.
+
+Pengaturan	Nilai
+Configuration	Release
+Deployment mode	Self-contained
+Target runtime	win-x64
+
+Klik Publish dan buka lokasi keluaran profil.
+
+Bagikan Folder Publish
+
+Buat ZIP dari seluruh isi folder publish. Berkas pendamping harus tetap bersama DaftarTugas.exe.
+
+Periksa bahwa paket bebas dari:
+
+Password PostgreSQL
+Kunci sb_secret_... atau service_role
+Kata sandi akun uji
